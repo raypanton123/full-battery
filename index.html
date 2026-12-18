@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Full Battery</title>
+<meta name="theme-color" content="#0d0f12">
+<style>
+:root{
+  --bg:#0d0f12; --card:#15191f; --card2:#1c2128; --line:#262c35;
+  --text:#e8eaed; --dim:#8b949e; --faint:#5c6570;
+  --good:#4ade80; --ok:#fbbf24; --bad:#f87171; --accent:#60a5fa;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:84px}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px}
+h1{font-size:20px;margin:0 0 2px;letter-spacing:-.02em}
+h2{font-size:15px;margin:26px 0 10px;color:var(--dim);font-weight:600;
+  text-transform:uppercase;letter-spacing:.07em}
+.sub{color:var(--faint);font-size:13px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:16px;margin-bottom:12px}
+.card.flat{background:var(--card2)}
+
+/* battery ring */
+.ring-wrap{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:116px;height:116px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center}
+.ring .num{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.ring .lbl{font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em}
+.verdict{font-size:15px;font-weight:600;margin-bottom:4px}
+.verdict-note{font-size:13px;color:var(--dim)}
+
+/* inputs */
+.row{display:flex;align-items:center;justify-content:space-between;
+  padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .q{font-size:15px}
+.row .hint{font-size:12px;color:var(--faint);margin-top:2px}
+.seg{display:flex;gap:6px;flex:none}
+.seg button{background:var(--card2);border:1px solid var(--line);color:var(--dim);
+  padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--text);color:#0d0f12;border-color:var(--text)}
+.seg button.on.warn{background:var(--bad);color:#2a0a0a;border-color:var(--bad)}
+input[type=range]{width:120px;accent-color:var(--accent)}
+input[type=date],input[type=text]{background:var(--card2);border:1px solid var(--line);
+  color:var(--text);padding:9px 11px;border-radius:9px;font-size:14px;font-family:inherit}
+
+.btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;
+  background:var(--accent);color:#06121f;font-size:15px;font-weight:700;
+  cursor:pointer;margin-top:14px;font-family:inherit}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:600}
+
+/* alerts */
+.alert{border-radius:12px;padding:14px;margin-bottom:12px;font-size:14px;line-height:1.5}
+.alert.red{background:#2a1416;border:1px solid #5c2328;color:#fca5a5}
+.alert.amber{background:#2a2310;border:1px solid #5c4a1a;color:#fcd34d}
+.alert.green{background:#0f2418;border:1px solid #1f5235;color:#86efac}
+.alert b{display:block;margin-bottom:4px;color:inherit}
+
+/* checklist */
+.check{display:flex;gap:12px;align-items:flex-start;padding:11px 0;
+  border-bottom:1px solid var(--line);cursor:pointer}
+.check:last-child{border-bottom:none}
+.box{width:21px;height:21px;border-radius:6px;border:1.5px solid var(--faint);
+  flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#0d0f12;font-weight:800}
+.check.done .box{background:var(--good);border-color:var(--good)}
+.check.done .ctext{color:var(--faint);text-decoration:line-through}
+.ctext{font-size:14.5px}
+.cnote{font-size:12.5px;color:var(--faint);margin-top:2px}
+
+.big{font-size:34px;font-weight:700;letter-spacing:-.03em}
+.statrow{display:flex;gap:10px}
+.stat{flex:1;background:var(--card2);border:1px solid var(--line);
+  border-radius:12px;padding:13px;text-align:center}
+.stat .n{font-size:24px;font-weight:700}
+.stat .l{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.07em;margin-top:2px}
+
+.quote{font-size:15px;line-height:1.6;font-style:italic;color:var(--dim)}
+.rule{background:#1a1013;border:1px solid #5c2328;border-radius:12px;padding:15px;margin-bottom:12px}
+.rule .t{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#f87171;margin-bottom:6px;font-weight:700}
+.rule .b{font-size:16px;font-weight:600;line-height:1.45}
+
+.pat{font-size:14px;color:var(--dim);line-height:1.6}
+.pat .step{display:flex;gap:10px;padding:7px 0}
+.pat .step .i{color:var(--bad);font-weight:700;flex:none;width:18px}
+
+/* nav */
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(13,15,18,.94);
+  backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:none;color:var(--faint);
+  padding:11px 2px 13px;font-size:10.5px;cursor:pointer;font-family:inherit;
+  text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+nav button .ic{display:block;font-size:19px;margin-bottom:2px}
+nav button.on{color:var(--text)}
+.hide{display:none}
+.tiny{font-size:12px;color:var(--faint);margin-top:10px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<!-- ======== TODAY ======== -->
+<section id="v-today" class="wrap">
+  <h1>Full Battery</h1>
+  <p class="sub" id="todayDate"></p>
+
+  <div id="alertZone"></div>
+
+  <div class="card">
+    <div class="ring-wrap">
+      <div class="ring">
+        <svg width="116" height="116">
+          <circle cx="58" cy="58" r="50" fill="none" stroke="#262c35" stroke-width="11"/>
+          <circle id="arc" cx="58" cy="58" r="50" fill="none" stroke="#4ade80"
+            stroke-width="11" stroke-linecap="round"
+            stroke-dasharray="314" stroke-dashoffset="314"/>
+        </svg>
+        <div class="val"><div class="num" id="pct">0%</div><div class="lbl">Battery</div></div>
+      </div>
+      <div>
+        <div class="verdict" id="verdict">Check in below</div>
+        <div class="verdict-note" id="verdictNote">The battery is the whole thing. Low battery is where it has broken every time.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Today's check-in</h2>
+  <div class="card">
+    <div class="row">
+      <div><div class="q">Hours slept</div><div class="hint" id="sleepH">7 hours</div></div>
+      <input type="range" id="sleep" min="0" max="11" step="0.5" value="7">
+    </div>
+    <div class="row">
+      <div><div class="q">Trained or moved</div><div class="hint">Gym, walk, beach, sauna. Any of it counts.</div></div>
+      <div class="seg" data-key="trained">
+        <button data-v="1">Yes</button><button data-v="0">No</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="q">Ate properly</div><div class="hint">Real meals, not just whatever was there.</div></div>
+      <div class="seg" data-key="ate">
+        <button data-v="1">Yes</button><button data-v="0">No</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="q">Drank alcohol</div><div class="hint">No judgement. It just has to be visible.</div></div>
+      <div class="seg" data-key="drank">
+        <button data-v="0">No</button><button data-v="1" class="warnable">Yes</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="q">Spent money impulsively</div><div class="hint">The money always moves before the crash.</div></div>
+      <div class="seg" data-key="spend">
+        <button data-v="0">No</button><button data-v="1" class="warnable">Yes</button>
+      </div>
+    </div>
+    <div class="row">
+      <div><div class="q">Dreading tomorrow</div><div class="hint">Work, a shoot, anything.</div></div>
+      <div class="seg" data-key="dread">
+        <button data-v="0">No</button><button data-v="1" class="warnable">Yes</button>
+      </div>
+    </div>
+    <button class="btn" onclick="saveDay()">Save today</button>
+  </div>
+
+  <h2>One thing</h2>
+  <div class="card flat">
+    <p class="quote" id="quote"></p>
+    <p class="tiny">Day 1 of the 100 Days is one of workout, meditation or breathing, 20 to 60 minutes. That is the whole day. Clarity comes from action, not analysis.</p>
+  </div>
+</section>
+
+<!-- ======== SHOOT ======== -->
+<section id="v-shoot" class="wrap hide">
+  <h1>Shoot guard</h1>
+  <p class="sub">The failure point. Southport, Melbourne, and the Gelatissimo shoot. Protect this specifically.</p>
+
+  <div class="rule">
+    <div class="t">The one hard rule</div>
+    <div class="b">No alcohol the night before or the day of client work. Ever.</div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div><div class="q">Next shoot or client day</div><div class="hint" id="shootCount">Not set</div></div>
+      <input type="date" id="shootDate" onchange="saveShoot()">
+    </div>
+    <div class="row">
+      <div><div class="q">What is it</div></div>
+      <input type="text" id="shootWhat" placeholder="Client / job" oninput="saveShoot()" style="width:150px">
+    </div>
+  </div>
+
+  <div id="shootAlert"></div>
+
+  <h2>Day before protocol</h2>
+  <div class="card" id="prep"></div>
+
+  <h2>After it's done</h2>
+  <div class="card flat">
+    <p style="margin:0 0 8px;font-size:14.5px">If it went badly, say so to the client the same week.</p>
+    <p class="tiny" style="margin:0">The silence is what turns a bad day into a spiral. Shame does the talking when you don't. One honest line resets the relationship and costs nothing.</p>
+  </div>
+</section>
+
+<!-- ======== PATTERN ======== -->
+<section id="v-pattern" class="wrap hide">
+  <h1>The pattern</h1>
+  <p class="sub">Three times before this one, in your own words.</p>
+
+  <div class="card">
+    <div class="pat">
+      <div class="step"><span class="i">1</span><span>Build a disciplined stretch. Gym, food, sleep, sober.</span></div>
+      <div class="step"><span class="i">2</span><span>Creative or client work arrives that actually matters.</span></div>
+      <div class="step"><span class="i">3</span><span>Battery is already low. You don't feel ready for it.</span></div>
+      <div class="step"><span class="i">4</span><span>Alcohol becomes the prop, before or after.</span></div>
+      <div class="step"><span class="i">5</span><span>Money goes. Then shame. Then the collapse.</span></div>
+    </div>
+    <p class="tiny">Southport: "This broke though when i went to drinking to support me to have confidence when talking to clients." Melbourne: "i ended up drinking for my video editor interview." Dec 2026: too exhausted from Harris Farm to focus at the Gelatissimo shoot.</p>
+  </div>
+
+  <h2>Recovery, not perfection</h2>
+  <div class="statrow">
+    <div class="stat"><div class="n" id="cleanDays">0</div><div class="l">Days clean</div></div>
+    <div class="stat"><div class="n" id="bestRec">—</div><div class="l">Last recovery</div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <p style="margin:0 0 10px;font-size:14.5px">The target is a shorter recovery, not a perfect record.</p>
+    <p class="tiny" style="margin:0 0 12px">Melbourne took most of a year. December 2026 took about a week. That is the actual progress. Aiming at never wobbling again is how the next wobble becomes a collapse.</p>
+    <button class="btn ghost" onclick="markWobble()">Log a wobble (resets the counter)</button>
+  </div>
+
+  <h2>Last 14 days</h2>
+  <div class="card" id="history"></div>
+</section>
+
+<!-- ======== ACTION ======== -->
+<section id="v-action" class="wrap hide">
+  <h1>Massive action</h1>
+  <p class="sub">Understanding it changes nothing on its own. These are the moves.</p>
+
+  <div class="alert green">
+    <b>Don't look back</b>
+    Harris Farm did its job. It paid your parents back, bought the eBike, the lights, the mics, the camera gear and the monitor. The Income Bank ran out on 25 November and the maths flipped. Leaving isn't a failure, it's the plan working. Get back on the horse.
+  </div>
+
+  <h2>The moves</h2>
+  <div class="card" id="actions"></div>
+
+  <h2>Non-negotiables while it happens</h2>
+  <div class="card" id="nonneg"></div>
+
+  <p class="tiny">Change the job, keep the health. One without the other is how the last three went.</p>
+</section>
+
+<nav>
+  <button class="on" data-v="today"><span class="ic">◉</span>Today</button>
+  <button data-v="shoot"><span class="ic">▶</span>Shoot</button>
+  <button data-v="pattern"><span class="ic">◆</span>Pattern</button>
+  <button data-v="action"><span class="ic">▲</span>Action</button>
+</nav>
+
+<script>
+const LS='fullBattery.v1';
+const S=JSON.parse(localStorage.getItem(LS)||'{}');
+S.days=S.days||{};           // 'YYYY-MM-DD' -> {sleep,trained,ate,drank,spend,dread,score}
+S.shoot=S.shoot||{date:'',what:'',prep:{}};
+S.actions=S.actions||{};
+S.nonneg=S.nonneg||{};
+S.wobbles=S.wobbles||[];     // ISO dates
+const save=()=>localStorage.setItem(LS,JSON.stringify(S));
+
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const dayDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+
+const QUOTES=[
+ "Clarity comes from action, not analysis.",
+ "You don't think your way into confidence. You act first, and confidence arrives as a byproduct.",
+ "Movement gives that pressure somewhere to go.",
+ "Start badly. Start small. Just start.",
+ "You can be uncomfortable and still do the work.",
+ "The results are coming. Stay in the tunnel. Keep walking.",
+ "Motivation got you started yesterday. Discipline is what keeps you here today.",
+ "The simple discipline of doing the hard thing repeatedly without drama.",
+ "An audit without action is just a longer form of avoidance.",
+ "You can't change what you refuse to see.",
+ "It takes a different kind of man to keep the fire burning when the novelty fades.",
+ "They're the ones who kept doing something ordinary, long after it stopped feeling special."
+];
+
+const PREP=[
+ ["sleep8","In bed by 10, phone out of the room","The battery is built the night before, not the morning of."],
+ ["nodrink","No alcohol tonight","The one hard rule. This is where it has broken every time."],
+ ["gear","Batteries charged, cards formatted, kit packed","Do it tonight so the morning is just leaving the house."],
+ ["plan","Shot list written, even roughly","Three or four lines. It stops the panic of arriving blank."],
+ ["food","Food sorted for the day","Hungry and underslept is the exact state that wrecked the last one."],
+ ["early","Leave early enough to be unhurried","Arriving calm is half of directing someone who isn't a performer."]
+];
+
+const ACTIONS=[
+ ["casual","Ask Harris Farm about Sunday casual","Before the January roster locks. Say it to whoever took the notice, not Dixit."],
+ ["gp","Book the GP","Lexapro review, the crying, and the drinking. Say all three."],
+ ["bbc","Send the Better Brands application","With the showreel re-cut so it opens on interview-led work."],
+ ["nextup","Apply to NEXTUP, with the Loom intro","$40 to $70/hr, Newcastle, flexible. Film the intro properly. Most won't."],
+ ["oliver","Follow up Oliver Rich","Deliver the brief, ask if there's more in January, ask for a referral."],
+ ["film","Shoot the Cooks Hill film","Needs nobody's permission, no car, no yes from anyone."],
+ ["car","Set the real carBalance, target $6,000","Not $15,000. That number was written for a full-time wage."]
+];
+
+const NONNEG=[
+ ["s","Sleep first","Props up everything else. Restart here after a bad stretch."],
+ ["t","Train or move daily","Gym, walk, beach, sauna. Any of it counts."],
+ ["f","Eat real food","$80 to $100 a week does it if you're cooking."],
+ ["m","Ten minutes of stillness","Meditation or breathing. Day 1 of the 100 Days."],
+ ["w","Water before coffee",""]
+];
+
+/* ---------- scoring ---------- */
+function score(d){
+  if(!d) return 0;
+  let s=0;
+  s += Math.min(40, (d.sleep/8)*40);          // sleep up to 40
+  s += d.trained?20:0;
+  s += d.ate?15:0;
+  s += 25;                                     // base
+  if(d.drank) s-=30;
+  if(d.spend) s-=10;
+  if(d.dread) s-=10;
+  return Math.max(0,Math.min(100,Math.round(s)));
+}
+function paint(){
+  const d=S.days[todayKey()];
+  const v=score(d);
+  const arc=document.getElementById('arc');
+  const C=2*Math.PI*50;
+  arc.style.strokeDashoffset=C-(C*v/100);
+  const col = v>=70?'var(--good)':v>=45?'var(--ok)':'var(--bad)';
+  arc.setAttribute('stroke', v>=70?'#4ade80':v>=45?'#fbbf24':'#f87171');
+  document.getElementById('pct').textContent=v+'%';
+  document.getElementById('pct').style.color=col;
+
+  const vd=document.getElementById('verdict'), vn=document.getElementById('verdictNote');
+  if(!d){vd.textContent='Check in below';vn.textContent='The battery is the whole thing. Low battery is where it has broken every time.';}
+  else if(v>=70){vd.textContent='Charged';vn.textContent='Good state to do client work in. This is what you are protecting.';}
+  else if(v>=45){vd.textContent='Running low';vn.textContent='Fine for a normal day. Not a day to shoot on, and not a day to make big decisions on.';}
+  else {vd.textContent='Flat';vn.textContent='This is the state the pattern starts in. Sleep tonight. Nothing else has to happen today.';}
+
+  alerts();
+  renderHistory();
+  stats();
+}
+
+/* ---------- tripwires ---------- */
+function lastN(n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    const dt=new Date(); dt.setDate(dt.getDate()-i);
+    const k=dt.toISOString().slice(0,10);
+    out.push({k,d:S.days[k]});
+  }
+  return out;
+}
+function alerts(){
+  const z=document.getElementById('alertZone'); z.innerHTML='';
+  const w=lastN(7).filter(x=>x.d);
+  const drinks=w.filter(x=>x.d.drank).length;
+  const lowSleep=lastN(3).filter(x=>x.d&&x.d.sleep<6).length;
+  const spends=w.filter(x=>x.d.spend).length;
+  const dreads=lastN(4).filter(x=>x.d&&x.d.dread).length;
+
+  const add=(cls,t,b)=>z.innerHTML+=`<div class="alert ${cls}"><b>${t}</b>${b}</div>`;
+
+  if(drinks>=2) add('red','Two or more drinking days this week',
+    'This is step 4 of the pattern. Last time it ran three days and the money went with it. Pull it back today, not on Monday.');
+  if(lowSleep>=2) add('red','Under six hours, two nights running',
+    'The battery is where it starts. Everything downstream gets harder from here. Sleep is the intervention.');
+  if(spends>=2) add('amber','Money moving impulsively',
+    'The spend has preceded the crash every time. Melbourne was the $1,000 backpay. December was the pay packet.');
+  if(dreads>=3) add('amber','Dreading it, three days of four',
+    'That is a signal about the arrangement, not about you. It was right about Harris Farm in November.');
+
+  const sd=S.shoot.date;
+  if(sd){
+    const dd=dayDiff(todayKey(),sd);
+    if(dd===1) add('red','Shoot tomorrow','No alcohol tonight. In bed by 10. Kit packed before you sleep.');
+    if(dd===0) add('red','Shoot today','Protect this one. It is the exact point where it has broken three times.');
+  }
+  if(!z.innerHTML && w.length>=3) add('green','Nothing tripped','Battery holding, no flags. This is what an ordinary good week looks like.');
+}
+
+/* ---------- today inputs ---------- */
+let draft={sleep:7,trained:null,ate:null,drank:null,spend:null,dread:null};
+function loadDraft(){
+  const d=S.days[todayKey()];
+  if(d) draft={...d};
+  document.getElementById('sleep').value=draft.sleep;
+  document.getElementById('sleepH').textContent=draft.sleep+' hours';
+  document.querySelectorAll('.seg').forEach(seg=>{
+    const k=seg.dataset.key;
+    seg.querySelectorAll('button').forEach(b=>{
+      const on = draft[k]!==null && draft[k]!==undefined && String(draft[k])===b.dataset.v;
+      b.classList.toggle('on',on);
+      b.classList.toggle('warn', on && b.classList.contains('warnable'));
+    });
+  });
+}
+document.getElementById('sleep').addEventListener('input',e=>{
+  draft.sleep=parseFloat(e.target.value);
+  document.getElementById('sleepH').textContent=draft.sleep+' hours';
+});
+document.querySelectorAll('.seg').forEach(seg=>{
+  seg.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    draft[seg.dataset.key]=parseInt(b.dataset.v);
+    loadDraft();
+  });
+});
+function saveDay(){
+  const d={...draft};
+  d.score=score(d);
+  S.days[todayKey()]=d;
+  if(d.drank) markWobble(true);
+  save(); paint();
+}
+
+/* ---------- wobbles ---------- */
+function markWobble(silent){
+  const t=todayKey();
+  if(!S.wobbles.includes(t)) S.wobbles.push(t);
+  S.wobbles.sort();
+  save(); stats();
+  if(!silent) alert('Logged. Counter resets. The target is a shorter recovery, not a clean sheet.');
+}
+function stats(){
+  const w=S.wobbles;
+  const last=w[w.length-1];
+  document.getElementById('cleanDays').textContent = last? dayDiff(last,todayKey()) : '—';
+  if(w.length>=2){
+    const gap=dayDiff(w[w.length-2],w[w.length-1]);
+    document.getElementById('bestRec').textContent=gap+'d';
+  } else document.getElementById('bestRec').textContent='—';
+}
+
+/* ---------- history ---------- */
+function renderHistory(){
+  const el=document.getElementById('history');
+  const rows=lastN(14).filter(x=>x.d);
+  if(!rows.length){el.innerHTML='<p class="tiny" style="margin:0">No check-ins yet.</p>';return}
+  el.innerHTML=rows.map(({k,d})=>{
+    const v=score(d);
+    const c=v>=70?'#4ade80':v>=45?'#fbbf24':'#f87171';
+    const flags=[d.drank?'drink':'',d.spend?'spend':'',d.dread?'dread':''].filter(Boolean).join(' · ');
+    return `<div class="row"><div><div class="q">${k.slice(5)}</div>
+      <div class="hint">${d.sleep}h sleep${flags?' · '+flags:''}</div></div>
+      <div style="font-weight:700;color:${c}">${v}%</div></div>`;
+  }).join('');
+}
+
+/* ---------- checklists ---------- */
+function checklist(el,items,store){
+  el.innerHTML=items.map(([k,t,n])=>
+    `<div class="check ${store[k]?'done':''}" data-k="${k}">
+       <div class="box">${store[k]?'✓':''}</div>
+       <div><div class="ctext">${t}</div>${n?`<div class="cnote">${n}</div>`:''}</div>
+     </div>`).join('');
+  el.querySelectorAll('.check').forEach(c=>c.onclick=()=>{
+    store[c.dataset.k]=!store[c.dataset.k]; save(); checklist(el,items,store);
+  });
+}
+
+/* ---------- shoot ---------- */
+function saveShoot(){
+  const nd=document.getElementById('shootDate').value;
+  if(nd!==S.shoot.date){ S.shoot.prep={}; checklist(document.getElementById('prep'),PREP,S.shoot.prep); }
+  S.shoot.date=nd;
+  S.shoot.what=document.getElementById('shootWhat').value;
+  save(); paintShoot(); alerts();
+}
+function paintShoot(){
+  const sd=S.shoot.date;
+  const c=document.getElementById('shootCount');
+  const a=document.getElementById('shootAlert');
+  a.innerHTML='';
+  if(!sd){c.textContent='Not set';}
+  else{
+    const dd=dayDiff(todayKey(),sd);
+    c.textContent = dd>1?dd+' days away' : dd===1?'Tomorrow' : dd===0?'Today' : 'Past';
+    if(dd===1) a.innerHTML='<div class="alert red"><b>Tomorrow. Tonight counts as part of the job.</b>No alcohol. In bed by 10. Kit packed before you sleep.</div>';
+    if(dd===0) a.innerHTML='<div class="alert red"><b>Today.</b>Eat before you go. Leave early. Rested and unhurried is most of directing someone who isn\'t a performer.</div>';
+    if(dd<0) a.innerHTML='<div class="alert green"><b>Done.</b>If it went badly, message them this week. Don\'t let silence do the talking.</div>';
+  }
+}
+
+/* ---------- nav ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  ['today','shoot','pattern','action'].forEach(v=>
+    document.getElementById('v-'+v).classList.toggle('hide', v!==b.dataset.v));
+  window.scrollTo(0,0);
+});
+
+/* ---------- init ---------- */
+document.getElementById('todayDate').textContent=new Date().toLocaleDateString('en-AU',
+  {weekday:'long', day:'numeric', month:'long'});
+document.getElementById('quote').textContent='"'+QUOTES[new Date().getDate()%QUOTES.length]+'"';
+document.getElementById('shootDate').value=S.shoot.date;
+document.getElementById('shootWhat').value=S.shoot.what;
+checklist(document.getElementById('prep'),PREP,S.shoot.prep);
+checklist(document.getElementById('actions'),ACTIONS,S.actions);
+checklist(document.getElementById('nonneg'),NONNEG,S.nonneg);
+loadDraft(); paint(); paintShoot(); stats();
+</script>
+</body>
+</html>
